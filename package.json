@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "broker": "mosquitto -c mosquitto/mosquitto.conf -v",
-    "simular": "node scripts/simulador.js"
+    "simular": "node scripts/simulador.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
