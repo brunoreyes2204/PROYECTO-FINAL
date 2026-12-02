@@ -41,7 +41,7 @@ export default defineConfig([
   ...airbnbBase,
   // Back-end, configuración de Vite
   {
-    files: ['server/**/*.{js,mjs}'],
+    files: ['server/**/*.{js,mjs}', 'scripts/**/*.{js,mjs}'],
     languageOptions: { globals: { ...globals.node } },
   },
   // Front-end

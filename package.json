@@ -13,7 +13,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "broker": "mosquitto -c mosquitto/mosquitto.conf -v"
+    "broker": "mosquitto -c mosquitto/mosquitto.conf -v",
+    "simular": "node scripts/simulador.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
