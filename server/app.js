@@ -9,11 +9,11 @@ import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 // Configuracion de handlebars
-import configureHandlebars from './lib/handlebars.js';
+import configureHandlebars from '#server/lib/handlebars.js';
 // Logger de la aplicacion
-import logger from './lib/winston.js';
+import logger from '#server/lib/winston.js';
 // Rutas de la aplicacion
-import indexRouter from './routes/index.js';
+import indexRouter from '#routes/index.js';
 
 // Creando variables de rutas
 const __filename = fileURLToPath(import.meta.url);

@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* Le decimos a tailwind donde estan las vistas */
 @source "../../server/views/**/*.hbs";

@@ -1,0 +1,11 @@
+{
+  // Indentacion de 2 espacios
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.detectIndentation": false,
+  // Arreglar con eslint y formatear al guardar
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "always"
+  },
+  "editor.formatOnSave": true
+}
