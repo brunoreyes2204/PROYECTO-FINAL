@@ -7,6 +7,8 @@ import createDebug from 'debug';
 import http from 'node:http';
 import app from '../app.js';
 import connectDB from '../lib/mongo.js';
+import { conectarMQTT } from '../lib/mqtt.js';
+import { procesarTelemetria, procesarEstado } from '../modules/telemetria/telemetria.service.js';
 import logger from '../lib/winston.js';
 
 // Creando el objeto debug
@@ -43,6 +45,9 @@ try {
   logger.error(`No se pudo conectar a MongoDB: ${error.message}`);
   process.exit(1);
 }
+
+// Nos suscribimos a los temas del ESP32
+conectarMQTT({ telemetria: procesarTelemetria, estado: procesarEstado });
 
 server.listen(port);
 server.on('error', onError);

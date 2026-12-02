@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "broker": "mosquitto -c mosquitto/mosquitto.conf -v"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
@@ -23,6 +24,7 @@
     "http-errors": "^2.0.1",
     "mongoose": "^9.13.1",
     "morgan": "^1.12.1",
+    "mqtt": "^5.17.0",
     "winston": "^3.19.0"
   },
   "devDependencies": {
