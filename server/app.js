@@ -13,6 +13,7 @@ import configureHandlebars from '#server/lib/handlebars.js';
 // Logger de la aplicacion
 import logger from '#server/lib/winston.js';
 // Rutas de la aplicacion
+// eslint-disable-next-line import-x/no-rename-default
 import indexRouter from '#routes/index.js';
 import usersRouter from '#routes/users.js';
 

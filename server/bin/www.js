@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 
+// Cargando las variables del archivo .env
+import 'dotenv/config';
 // Importando Debug y el servidor http de node
 import createDebug from 'debug';
 import http from 'node:http';
 import app from '../app.js';
+import connectDB from '../lib/mongo.js';
+import logger from '../lib/winston.js';
 
 // Creando el objeto debug
 const debug = createDebug('monitor-bomba:server');
@@ -29,7 +33,15 @@ function onError(error) {
 
 // Cuando el servidor ya esta escuchando
 function onListening() {
-  debug(`💻 Escuchando en el puerto ${port}`);
+  logger.info(`💻 Escuchando en http://localhost:${port}`);
+}
+
+// Primero conectamos la base de datos y luego levantamos el servidor
+try {
+  await connectDB();
+} catch (error) {
+  logger.error(`No se pudo conectar a MongoDB: ${error.message}`);
+  process.exit(1);
 }
 
 server.listen(port);
