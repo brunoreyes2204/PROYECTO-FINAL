@@ -1,8 +1,29 @@
 import logger from '#server/lib/winston.js';
 import { validarLectura, guardarLectura } from '../lecturas/lecturas.service.js';
+import { guardarAlerta } from '../alertas/alertas.service.js';
+import detectarUmbral from '../deteccion/umbral.js';
+import { UMBRALES } from '../deteccion/deteccion.config.js';
 
 // Ultimo estado conocido de cada dispositivo
 const estados = {};
+
+// Guarda las alertas de un metodo en la base de datos
+function guardarAlertas(lectura, metodo, alertas, config) {
+  return Promise.all(
+    alertas.map((a) =>
+      guardarAlerta({
+        dispositivo: lectura.dispositivo,
+        corrida: lectura.corrida,
+        fecha: lectura.fecha,
+        metodo,
+        variable: a.variable,
+        valor: a.valor,
+        mensaje: a.mensaje,
+        config,
+      }),
+    ),
+  );
+}
 
 // Llega un mensaje de bomba/{id}/telemetria
 export async function procesarTelemetria(datos) {
@@ -11,7 +32,17 @@ export async function procesarTelemetria(datos) {
     logger.warn(`Telemetria descartada: ${resultado.error}`);
     return null;
   }
-  return guardarLectura(resultado.lectura);
+  const { lectura } = resultado;
+
+  // Pasamos la lectura por el detector
+  const alertasUmbral = detectarUmbral(lectura);
+  lectura.deteccion = { umbral: alertasUmbral.length > 0 };
+
+  const guardada = await guardarLectura(lectura);
+  await guardarAlertas(lectura, 'umbral', alertasUmbral, UMBRALES);
+
+  alertasUmbral.forEach((a) => logger.warn(`🚨 [umbral] ${a.mensaje}`));
+  return guardada;
 }
 
 // Llega un mensaje de bomba/{id}/estado
