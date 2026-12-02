@@ -1,4 +1,5 @@
 import logger from '#server/lib/winston.js';
+import { enviar } from '#server/lib/sse.js';
 import { validarLectura, guardarLectura } from '../lecturas/lecturas.service.js';
 import { guardarAlerta } from '../alertas/alertas.service.js';
 import detectarUmbral from '../deteccion/umbral.js';
@@ -41,11 +42,17 @@ export async function procesarTelemetria(datos) {
   lectura.deteccion = { umbral: alertasUmbral.length > 0, zscore: alertasZ.length > 0 };
 
   const guardada = await guardarLectura(lectura);
-  await guardarAlertas(lectura, 'umbral', alertasUmbral, UMBRALES);
-  await guardarAlertas(lectura, 'zscore', alertasZ, ZSCORE);
+  const alertas = [
+    ...(await guardarAlertas(lectura, 'umbral', alertasUmbral, UMBRALES)),
+    ...(await guardarAlertas(lectura, 'zscore', alertasZ, ZSCORE)),
+  ];
 
-  alertasUmbral.forEach((a) => logger.warn(`🚨 [umbral] ${a.mensaje}`));
-  alertasZ.forEach((a) => logger.warn(`🚨 [zscore] ${a.mensaje}`));
+  // Mandamos todo al navegador en tiempo real
+  enviar('lectura', guardada);
+  alertas.forEach((a) => {
+    logger.warn(`🚨 [${a.metodo}] ${a.mensaje}`);
+    enviar('alerta', a);
+  });
   return guardada;
 }
 
@@ -53,6 +60,7 @@ export async function procesarTelemetria(datos) {
 export function procesarEstado(id, datos) {
   estados[id] = { ...estados[id], ...datos, fecha: new Date() };
   logger.info(`Estado de ${id}: ${JSON.stringify(datos)}`);
+  enviar('estado', { id, ...estados[id] });
 }
 
 export function obtenerEstados() {
