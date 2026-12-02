@@ -8,9 +8,8 @@ import { fileURLToPath } from 'node:url';
 // Cookies y logs de peticiones
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
-// Motor de vistas
-import { engine } from 'express-handlebars';
-
+// Configuracion de handlebars
+import configureHandlebars from './lib/handlebars.js';
 // Logger de la aplicacion
 import logger from './lib/winston.js';
 // Rutas de la aplicacion
@@ -25,9 +24,7 @@ logger.info('🔨 Creando backend');
 const app = express();
 
 // Configurar el motor de vistas
-app.engine('hbs', engine({ extname: '.hbs', defaultLayout: 'main' }));
-app.set('view engine', 'hbs');
-app.set('views', path.join(__dirname, 'views'));
+configureHandlebars(app);
 
 // Middlewares
 // morgan manda los logs de cada peticion a winston
@@ -35,6 +32,11 @@ app.use(morgan('dev', { stream: { write: (msg) => logger.http(msg.trim()) } }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
+
+// En produccion servimos el front compilado por vite
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(path.join(__dirname, '..', 'dist')));
+}
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Registrando las rutas

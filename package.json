@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node ./server/bin/www.js",
-    "dev": "nodemon ./server/bin/www.js"
+    "start": "cross-env NODE_ENV=production node ./server/bin/www.js",
+    "dev": "cross-env DEBUG=monitor-bomba:* nodemon ./server/bin/www.js",
+    "dev:vite": "vite --host",
+    "dev:all": "concurrently \"npm run dev\" \"npm run dev:vite\"",
+    "build": "vite build"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
@@ -17,6 +20,11 @@
     "winston": "^3.19.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "@tailwindcss/vite": "^4.3.5",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "nodemon": "^3.1.14",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.1"
   }
 }
