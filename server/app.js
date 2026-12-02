@@ -14,6 +14,7 @@ import configureHandlebars from '#server/lib/handlebars.js';
 import logger from '#server/lib/winston.js';
 // Rutas de la aplicacion
 import indexRouter from '#routes/index.js';
+import usersRouter from '#routes/users.js';
 
 // Creando variables de rutas
 const __filename = fileURLToPath(import.meta.url);
@@ -41,6 +42,7 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Registrando las rutas
 app.use('/', indexRouter);
+app.use('/users', usersRouter);
 
 // Si no existe la ruta mandamos un 404
 app.use((req, res, next) => {

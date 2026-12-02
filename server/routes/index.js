@@ -1,10 +1,3 @@
-import express from 'express';
+import homeRouter from '../modules/home/home.routes.js';
 
-const indexRouter = express.Router();
-
-/* GET pagina principal */
-indexRouter.get('/', (req, res) => {
-  res.render('index', { title: 'Monitor de bomba de agua' });
-});
-
-export default indexRouter;
+export default homeRouter;
