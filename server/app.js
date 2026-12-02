@@ -16,6 +16,7 @@ import logger from '#server/lib/winston.js';
 // eslint-disable-next-line import-x/no-rename-default
 import indexRouter from '#routes/index.js';
 import usersRouter from '#routes/users.js';
+import apiRouter from '#routes/api.js';
 
 // Creando variables de rutas
 const __filename = fileURLToPath(import.meta.url);
@@ -44,6 +45,7 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 // Registrando las rutas
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
+app.use('/api', apiRouter);
 
 // Si no existe la ruta mandamos un 404
 app.use((req, res, next) => {
