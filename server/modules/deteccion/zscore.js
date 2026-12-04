@@ -1,6 +1,6 @@
 import { ZSCORE } from './deteccion.config.js';
 
-const VARIABLES = ['corriente', 'temperatura', 'flujo'];
+const VARIABLES = ['corriente', 'temperatura', 'voltaje'];
 
 // Ventanas de lecturas recientes por dispositivo: { 'esp32-01': { corriente: [], ... } }
 const ventanas = {};
@@ -30,7 +30,7 @@ export default function detectarZScore(lectura) {
   }
 
   if (!ventanas[lectura.dispositivo]) {
-    ventanas[lectura.dispositivo] = { corriente: [], temperatura: [], flujo: [] };
+    ventanas[lectura.dispositivo] = { corriente: [], temperatura: [], voltaje: [] };
   }
   const ventana = ventanas[lectura.dispositivo];
 

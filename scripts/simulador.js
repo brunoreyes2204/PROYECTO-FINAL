@@ -62,18 +62,19 @@ setInterval(() => {
   segundos += 1;
   const hayFalla = falla !== 'ninguna' && segundos >= segundosFalla;
 
-  let corriente = bomba ? 1.1 + ruido(0.06) : 0;
-  let flujo = bomba ? 3.2 + ruido(0.15) : 0;
+  // Valores parecidos a una mini bomba de 5V alimentada por USB
+  let corriente = bomba ? 0.18 + ruido(0.01) : 0;
+  let voltaje = bomba ? 4.85 + ruido(0.02) : 0;
   temperatura += bomba ? 0.01 : -0.01;
 
   if (bomba && hayFalla) {
     if (falla === 'obstruccion') {
-      corriente = 1.5 + ruido(0.06); // el motor se esfuerza mas
-      flujo = 0.8 + ruido(0.1); // casi no pasa agua
+      corriente = 0.26 + ruido(0.01); // el motor se esfuerza mas
+      voltaje = 4.78 + ruido(0.02); // el USB se cae un poco
     }
     if (falla === 'seco') {
-      corriente = 0.7 + ruido(0.05); // sin agua el motor consume menos
-      flujo = 0;
+      corriente = 0.09 + ruido(0.01); // sin agua el motor consume menos
+      voltaje = 4.92 + ruido(0.02);
     }
     if (falla === 'calentamiento') {
       temperatura += 0.5;
@@ -88,9 +89,9 @@ setInterval(() => {
     lecturas: {
       corriente: Number(corriente.toFixed(3)),
       temperatura: Number(temperatura.toFixed(2)),
-      flujo: Number(flujo.toFixed(2)),
+      voltaje: Number(voltaje.toFixed(2)),
     },
-    unidades: { corriente: 'A', temperatura: '°C', flujo: 'L/min' },
+    unidades: { corriente: 'A', temperatura: '°C', voltaje: 'V' },
   };
   client.publish(`bomba/${ID}/telemetria`, JSON.stringify(mensaje));
 }, 1000);

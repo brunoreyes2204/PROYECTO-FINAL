@@ -10,11 +10,11 @@ const lecturaSchema = new mongoose.Schema({
   // Variables medidas
   corriente: { type: Number, required: true },
   temperatura: { type: Number, required: true },
-  flujo: { type: Number, required: true },
+  voltaje: { type: Number, required: true },
   unidades: {
     corriente: { type: String, default: 'A' },
     temperatura: { type: String, default: '°C' },
-    flujo: { type: String, default: 'L/min' },
+    voltaje: { type: String, default: 'V' },
   },
   // Resultado de los detectores
   deteccion: {

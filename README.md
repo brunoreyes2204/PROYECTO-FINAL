@@ -3,7 +3,7 @@
 Proyecto final de **Desarrollo Web Server Side Rendering (DWSSR)**.
 
 Sistema web que monitorea en tiempo real una bomba de agua pequeña y detecta
-comportamientos anómalos a partir de tres mediciones: **corriente**, **temperatura** y **flujo**.
+comportamientos anómalos a partir de tres mediciones: **corriente**, **voltaje** y **temperatura** de la bomba.
 
 Autor: Bruno Reyes Vázquez
 
@@ -45,8 +45,8 @@ Ejemplo de mensaje de telemetría:
   "corrida": "normal-1",
   "fecha": "2026-12-02T18:20:41.582Z",
   "bomba": true,
-  "lecturas": { "corriente": 1.12, "temperatura": 28.4, "flujo": 3.2 },
-  "unidades": { "corriente": "A", "temperatura": "°C", "flujo": "L/min" }
+  "lecturas": { "corriente": 0.18, "temperatura": 28.4, "voltaje": 4.85 },
+  "unidades": { "corriente": "A", "temperatura": "°C", "voltaje": "V" }
 }
 ```
 

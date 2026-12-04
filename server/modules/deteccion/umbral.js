@@ -1,6 +1,6 @@
 import { UMBRALES } from './deteccion.config.js';
 
-const VARIABLES = ['corriente', 'temperatura', 'flujo'];
+const VARIABLES = ['corriente', 'temperatura', 'voltaje'];
 
 /*
  * Detector por umbrales fijos.
@@ -9,7 +9,7 @@ const VARIABLES = ['corriente', 'temperatura', 'flujo'];
 export default function detectarUmbral(lectura) {
   const alertas = [];
 
-  // Con la bomba apagada la corriente y el flujo son 0, no tiene caso revisarlos
+  // Con la bomba apagada la corriente y el voltaje son 0, no tiene caso revisarlos
   if (!lectura.bomba) {
     return alertas;
   }

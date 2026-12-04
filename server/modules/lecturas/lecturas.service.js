@@ -1,6 +1,6 @@
 import Lectura from './lecturas.model.js';
 
-const VARIABLES = ['corriente', 'temperatura', 'flujo'];
+const VARIABLES = ['corriente', 'temperatura', 'voltaje'];
 
 // Revisa que el mensaje traiga lo minimo para guardarlo
 export function validarLectura(datos) {
@@ -31,7 +31,7 @@ export function validarLectura(datos) {
       bomba: Boolean(datos.bomba),
       corriente: lecturas.corriente,
       temperatura: lecturas.temperatura,
-      flujo: lecturas.flujo,
+      voltaje: lecturas.voltaje,
       unidades: datos.unidades,
     },
   };
