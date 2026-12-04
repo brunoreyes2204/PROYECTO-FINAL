@@ -10,6 +10,20 @@
 const int PIN_DS18B20 = 4;
 const int PIN_SDA = 21;
 const int PIN_SCL = 22;
+const int PIN_RELAY = 26;
+
+// Prueba del relay: cambia el pin cada 3 segundos (sin bomba conectada)
+const bool PRUEBA_RELAY = true;
+int contador = 0;
+bool relayEncendido = false;
+
+// GPIO26 va al pin D2 del Arduino, y el Arduino mueve el relay con 5V.
+// HIGH = prender la bomba, LOW = apagarla.
+void ponerRelay(bool encender) {
+  relayEncendido = encender;
+  pinMode(PIN_RELAY, OUTPUT);
+  digitalWrite(PIN_RELAY, encender ? HIGH : LOW);
+}
 
 OneWire oneWire(PIN_DS18B20);
 DallasTemperature sensorTemp(&oneWire);
@@ -29,6 +43,10 @@ void setup() {
   Wire.begin(PIN_SDA, PIN_SCL);
   hayINA = ina219.begin();
   Serial.println(hayINA ? "INA219 OK" : "INA219 NO encontrado (revisar SDA/SCL/VCC)");
+
+  if (PRUEBA_RELAY) {
+    ponerRelay(false);
+  }
 }
 
 void loop() {
@@ -43,5 +61,13 @@ void loop() {
   }
 
   Serial.printf("temp=%.2f C  corriente=%.3f A  voltaje=%.2f V\n", temperatura, corriente, voltaje);
+
+  if (PRUEBA_RELAY) {
+    contador++;
+    if (contador % 3 == 0) {
+      ponerRelay(!relayEncendido);
+      Serial.printf(">>> RELAY %s\n", relayEncendido ? "ON (GPIO26 HIGH)" : "OFF (GPIO26 LOW)");
+    }
+  }
   delay(1000);
 }
