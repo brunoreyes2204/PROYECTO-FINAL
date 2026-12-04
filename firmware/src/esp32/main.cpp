@@ -1,5 +1,7 @@
-// Prueba de sensores: lee la temperatura y la corriente/voltaje
-// y las imprime por el monitor serial cada segundo.
+// Prueba con la bomba: lee temperatura, corriente y voltaje cada segundo.
+// La bomba arranca APAGADA. Se controla por el monitor serial:
+//   "on"  -> prende la bomba (se apaga sola a los 15 s)
+//   "off" -> la apaga
 #include <Arduino.h>
 #include <Wire.h>
 #include <OneWire.h>
@@ -10,19 +12,19 @@
 const int PIN_DS18B20 = 4;
 const int PIN_SDA = 21;
 const int PIN_SCL = 22;
-const int PIN_RELAY = 26;
+const int PIN_RELAY = 26;  // va al A0 del Arduino, el Arduino mueve el relay
 
-// Prueba del relay: cambia el pin cada 3 segundos (sin bomba conectada)
-const bool PRUEBA_RELAY = true;
-int contador = 0;
-bool relayEncendido = false;
+const unsigned long TIEMPO_MAX_MS = 15000;  // por seguridad en las pruebas
 
-// GPIO26 va al pin D2 del Arduino, y el Arduino mueve el relay con 5V.
-// HIGH = prender la bomba, LOW = apagarla.
-void ponerRelay(bool encender) {
-  relayEncendido = encender;
-  pinMode(PIN_RELAY, OUTPUT);
+bool bombaEncendida = false;
+unsigned long inicioBomba = 0;
+
+// HIGH = prender la bomba, LOW = apagarla
+void ponerBomba(bool encender) {
+  bombaEncendida = encender;
   digitalWrite(PIN_RELAY, encender ? HIGH : LOW);
+  if (encender) inicioBomba = millis();
+  Serial.println(encender ? ">>> BOMBA ON" : ">>> BOMBA OFF");
 }
 
 OneWire oneWire(PIN_DS18B20);
@@ -31,25 +33,37 @@ Adafruit_INA219 ina219;
 bool hayINA = false;
 
 void setup() {
+  // Lo primero: bomba apagada
+  pinMode(PIN_RELAY, OUTPUT);
+  digitalWrite(PIN_RELAY, LOW);
+
   Serial.begin(115200);
   delay(500);
-  Serial.println("=== Prueba de sensores ===");
+  Serial.println("=== Prueba con bomba (escribe on / off) ===");
 
-  // Sensor de temperatura
   sensorTemp.begin();
   Serial.printf("DS18B20 encontrados: %d\n", sensorTemp.getDeviceCount());
 
-  // Sensor de corriente
   Wire.begin(PIN_SDA, PIN_SCL);
   hayINA = ina219.begin();
   Serial.println(hayINA ? "INA219 OK" : "INA219 NO encontrado (revisar SDA/SCL/VCC)");
-
-  if (PRUEBA_RELAY) {
-    ponerRelay(false);
-  }
 }
 
 void loop() {
+  // Comandos por el monitor serial
+  if (Serial.available()) {
+    String cmd = Serial.readStringUntil('\n');
+    cmd.trim();
+    if (cmd == "on") ponerBomba(true);
+    if (cmd == "off") ponerBomba(false);
+  }
+
+  // Apagado automatico
+  if (bombaEncendida && millis() - inicioBomba > TIEMPO_MAX_MS) {
+    Serial.println("Tiempo maximo de prueba, apagando");
+    ponerBomba(false);
+  }
+
   sensorTemp.requestTemperatures();
   float temperatura = sensorTemp.getTempCByIndex(0);
 
@@ -60,14 +74,7 @@ void loop() {
     voltaje = ina219.getBusVoltage_V();
   }
 
-  Serial.printf("temp=%.2f C  corriente=%.3f A  voltaje=%.2f V\n", temperatura, corriente, voltaje);
-
-  if (PRUEBA_RELAY) {
-    contador++;
-    if (contador % 3 == 0) {
-      ponerRelay(!relayEncendido);
-      Serial.printf(">>> RELAY %s\n", relayEncendido ? "ON (GPIO26 HIGH)" : "OFF (GPIO26 LOW)");
-    }
-  }
+  Serial.printf("bomba=%s  temp=%.2f C  corriente=%.3f A  voltaje=%.2f V\n",
+                bombaEncendida ? "ON " : "OFF", temperatura, corriente, voltaje);
   delay(1000);
 }
