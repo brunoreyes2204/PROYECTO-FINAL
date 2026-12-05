@@ -15,7 +15,6 @@
 #include <Wire.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
-#include <Adafruit_INA219.h>
 #include <time.h>
 
 #include "secrets.h"
@@ -45,10 +44,8 @@ WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
 OneWire oneWire(PIN_DS18B20);
 DallasTemperature sensorTemp(&oneWire);
-Adafruit_INA219 ina219;
 
 // ---------- Estado ----------
-bool hayINA = false;
 bool hayTemp = false;
 DeviceAddress dirTemp;
 float ultimaTemp = NAN;
@@ -106,14 +103,70 @@ float leerTemperatura() {
   return ultimaTemp;
 }
 
+// ---------- INA219 (lectura propia para detectar errores del I2C) ----------
+// La libreria no avisa si la lectura falla y se quedaba con el ultimo valor.
+// Aqui revisamos cada lectura y si el bus se traba lo destrabamos.
+const uint8_t INA_DIR = 0x40;
+const uint16_t INA_CONFIG = 0x399F;  // 32V, +-320mV, 12 bits, continuo
+int fallasI2C = 0;
+
+bool escribirINA(uint8_t reg, uint16_t valor) {
+  Wire.beginTransmission(INA_DIR);
+  Wire.write(reg);
+  Wire.write(valor >> 8);
+  Wire.write(valor & 0xFF);
+  return Wire.endTransmission() == 0;
+}
+
+bool leerRegistroINA(uint8_t reg, int16_t &valor) {
+  Wire.beginTransmission(INA_DIR);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom(INA_DIR, (uint8_t)2) != 2) return false;
+  valor = (int16_t)((Wire.read() << 8) | Wire.read());
+  return true;
+}
+
+// Destraba el bus: 9 pulsos de reloj para que el INA219 suelte SDA
+void destrabarI2C() {
+  Serial.println("(I2C trabado, reiniciando el bus)");
+  Wire.end();
+  pinMode(PIN_SDA, INPUT_PULLUP);
+  pinMode(PIN_SCL, OUTPUT_OPEN_DRAIN);
+  for (int i = 0; i < 9; i++) {
+    digitalWrite(PIN_SCL, LOW);
+    delayMicroseconds(10);
+    digitalWrite(PIN_SCL, HIGH);
+    delayMicroseconds(10);
+  }
+  Wire.begin(PIN_SDA, PIN_SCL);
+  Wire.setClock(50000);
+  Wire.setTimeOut(20);
+  escribirINA(0x00, INA_CONFIG);
+}
+
+// Corriente (A) y voltaje (V) de una sola lectura
+bool lecturaINA(float &corriente, float &voltaje) {
+  int16_t shunt;
+  int16_t bus;
+  if (!leerRegistroINA(0x01, shunt) || !leerRegistroINA(0x02, bus)) return false;
+  corriente = shunt * 0.0001;            // 10 uV por bit / resistencia de 0.1 ohm
+  voltaje = ((uint16_t)bus >> 3) * 0.004;  // 4 mV por bit
+  return true;
+}
+
 // 7 lecturas del INA219, tiramos las imposibles y usamos la mediana
 bool leerINA(float &corriente, float &voltaje) {
   float cs[7];
   float vs[7];
   int n = 0;
   for (int i = 0; i < 7; i++) {
-    float c = ina219.getCurrent_mA() / 1000.0;  // en A
-    float v = ina219.getBusVoltage_V();
+    float c;
+    float v;
+    if (!lecturaINA(c, v)) {
+      delay(5);
+      continue;
+    }
     if (c > -0.05 && c < 1.0 && v >= 0 && v < 6.0) {
       cs[n] = c;
       vs[n] = v;
@@ -121,7 +174,15 @@ bool leerINA(float &corriente, float &voltaje) {
     }
     delay(5);
   }
-  if (n == 0) return false;
+  if (n == 0) {
+    // Ninguna lectura sirvio: despues de 2 segundos asi destrabamos el bus
+    if (++fallasI2C >= 2) {
+      destrabarI2C();
+      fallasI2C = 0;
+    }
+    return false;
+  }
+  fallasI2C = 0;
   std::sort(cs, cs + n);
   std::sort(vs, vs + n);
   corriente = max(cs[n / 2], 0.0f);
@@ -234,7 +295,8 @@ void setup() {
 
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(50000);  // I2C mas lento = aguanta mejor el ruido del motor
-  hayINA = ina219.begin();
+  Wire.setTimeOut(20);   // si el bus se traba, no esperar mucho
+  bool hayINA = escribirINA(0x00, INA_CONFIG);
   Serial.println(hayINA ? "INA219 OK" : "INA219 NO encontrado");
 
   WiFi.mode(WIFI_STA);
@@ -283,16 +345,18 @@ void loop() {
   float temperatura = leerTemperatura();
   float corriente = 0;
   float voltaje = 0;
-  if (hayINA) leerINA(corriente, voltaje);
+  bool inaOk = leerINA(corriente, voltaje);
 
-  revisarProtecciones(corriente);
+  // Si la lectura fallo no la usamos (ni para protecciones ni se publica):
+  // es mejor perder un segundo que mandar un dato falso
+  if (inaOk) revisarProtecciones(corriente);
 
-  Serial.printf("bomba=%s  temp=%.2f C  corriente=%.3f A  voltaje=%.2f V  mqtt=%s\n",
+  Serial.printf("bomba=%s  temp=%.2f C  corriente=%.3f A  voltaje=%.2f V  mqtt=%s%s\n",
                 bombaEncendida ? "ON " : "OFF", temperatura, corriente, voltaje,
-                mqtt.connected() ? "si" : "no");
+                mqtt.connected() ? "si" : "no", inaOk ? "" : "  (INA sin lectura)");
 
-  // Solo publicamos cuando ya tenemos una temperatura valida
-  if (mqtt.connected() && !isnan(temperatura)) {
+  // Solo publicamos lecturas completas y con temperatura valida
+  if (mqtt.connected() && inaOk && !isnan(temperatura)) {
     publicarTelemetria(temperatura, corriente, voltaje);
   }
 }
