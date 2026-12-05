@@ -138,6 +138,8 @@ Con el ESP32 y el Arduino conectados por USB:
 npm run iniciar    # revisa todo y arranca MongoDB, el broker y el backend
 ```
 
+Para apagar todo (primero apaga la bomba): `npm run apagar`.
+
 El script avisa en verde lo que está bien y en rojo qué falta. El panel queda en
 `http://localhost:3000`. Para desarrollar el frontend: `npm run iniciar -- -Dev` (usa Vite).
 

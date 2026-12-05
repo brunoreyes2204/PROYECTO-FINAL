@@ -17,7 +17,8 @@
     "simular": "node scripts/simulador.js",
     "test": "node --test tests/*.test.js",
     "iniciar": "powershell -ExecutionPolicy Bypass -File scripts/iniciar.ps1",
-    "evaluar": "node scripts/evaluar.js"
+    "evaluar": "node scripts/evaluar.js",
+    "apagar": "powershell -ExecutionPolicy Bypass -File scripts/apagar.ps1"
   },
   "dependencies": {
     "chart.js": "^4.6.2",
