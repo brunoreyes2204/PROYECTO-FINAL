@@ -1,2 +1,105 @@
-<h1 class="text-3xl font-bold text-sky-700">{{title}}</h1>
-<p class="text-slate-600">Proyecto final de DWSSR</p>
+<div class="mx-auto max-w-6xl px-4 py-6">
+  {{!-- Encabezado --}}
+  <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-800">{{title}}</h1>
+      <p class="text-sm text-slate-500">Dispositivo <span class="font-mono">{{dispositivo}}</span> · Proyecto final DWSSR</p>
+    </div>
+    <div class="flex gap-2 text-sm">
+      <span id="pill-esp32" class="pill {{#if estado.conectado}}pill-ok{{else}}pill-mal{{/if}}">
+        <span class="punto"></span><span id="texto-esp32">{{#if estado.conectado}}ESP32 conectado{{else}}ESP32 desconectado{{/if}}</span>
+      </span>
+      <span id="pill-stream" class="pill pill-mal">
+        <span class="punto"></span><span id="texto-stream">Sin tiempo real</span>
+      </span>
+    </div>
+  </header>
+
+  {{!-- Lecturas actuales --}}
+  <section class="mb-6 grid gap-4 sm:grid-cols-3">
+    <article class="tarjeta" data-variable="corriente">
+      <p class="etiqueta">Corriente</p>
+      <p class="valor"><span id="valor-corriente">{{fijo lectura.corriente 3}}</span> <span class="unidad">A</span></p>
+      <p class="detalle">Normal: {{umbrales.corriente.min}} – {{umbrales.corriente.max}} A</p>
+    </article>
+    <article class="tarjeta" data-variable="voltaje">
+      <p class="etiqueta">Voltaje</p>
+      <p class="valor"><span id="valor-voltaje">{{fijo lectura.voltaje 2}}</span> <span class="unidad">V</span></p>
+      <p class="detalle">Mínimo: {{umbrales.voltaje.min}} V</p>
+    </article>
+    <article class="tarjeta" data-variable="temperatura">
+      <p class="etiqueta">Temperatura</p>
+      <p class="valor"><span id="valor-temperatura">{{fijo lectura.temperatura 1}}</span> <span class="unidad">°C</span></p>
+      <p class="detalle">Máximo: {{umbrales.temperatura.max}} °C</p>
+    </article>
+  </section>
+
+  <section class="mb-6 grid gap-4 lg:grid-cols-3">
+    {{!-- Control de la bomba --}}
+    <article class="tarjeta">
+      <p class="etiqueta">Bomba</p>
+      <div class="my-3 flex items-center gap-3">
+        <span id="indicador-bomba" class="h-4 w-4 rounded-full {{#if estado.bomba}}bg-emerald-500{{else}}bg-slate-300{{/if}}"></span>
+        <span id="texto-bomba" class="text-2xl font-semibold text-slate-800">{{#if estado.bomba}}Encendida{{else}}Apagada{{/if}}</span>
+      </div>
+      <p class="detalle mb-1">Corrida: <span id="texto-corrida" class="font-mono">{{estado.corrida}}</span></p>
+      <p id="texto-motivo" class="detalle mb-4">{{#if estado.motivo}}Último cambio: {{estado.motivo}}{{/if}}</p>
+
+      <label for="input-corrida" class="etiqueta mb-1 block">Nombre de la corrida</label>
+      <input id="input-corrida" type="text" maxlength="40" placeholder="normal-4, obstruccion-4..."
+        class="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none" />
+      <div class="flex gap-2">
+        <button id="btn-encender" class="boton bg-emerald-600 hover:bg-emerald-700">Encender</button>
+        <button id="btn-apagar" class="boton bg-slate-700 hover:bg-slate-800">Apagar</button>
+      </div>
+      <p id="mensaje-control" class="detalle mt-2 h-4"></p>
+      <p class="detalle mt-2">⚠️ La bomba debe estar sumergida antes de encenderla.</p>
+    </article>
+
+    {{!-- Grafica en tiempo real --}}
+    <article class="tarjeta lg:col-span-2">
+      <div class="mb-2 flex items-center justify-between">
+        <p class="etiqueta">Últimos 2 minutos</p>
+        <p class="detalle">Corriente (A) y voltaje (V)</p>
+      </div>
+      <div class="h-64"><canvas id="grafica-vivo"></canvas></div>
+    </article>
+  </section>
+
+  <section class="mb-6 grid gap-4 lg:grid-cols-3">
+    {{!-- Alertas --}}
+    <article class="tarjeta">
+      <div class="mb-3 flex items-center justify-between">
+        <p class="etiqueta">Alertas recientes</p>
+        <p class="detalle">umbral o z-score &gt; {{zscore.limite}}</p>
+      </div>
+      <ul id="lista-alertas" class="max-h-80 space-y-2 overflow-y-auto pr-1 text-sm">
+        {{#each alertas}}
+          <li class="alerta alerta-{{metodo}}">
+            <span class="font-semibold uppercase">{{metodo}}</span> · {{mensaje}}
+            <span class="block text-xs text-slate-500">{{hora}} · {{corrida}}</span>
+          </li>
+        {{else}}
+          <li id="sin-alertas" class="detalle">Sin alertas por ahora.</li>
+        {{/each}}
+      </ul>
+    </article>
+
+    {{!-- Historial por corrida --}}
+    <article class="tarjeta lg:col-span-2">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p class="etiqueta">Historial por corrida</p>
+        <select id="select-corrida" class="rounded-lg border border-slate-300 px-2 py-1 text-sm">
+          <option value="">Elige una corrida</option>
+          {{#each corridas}}<option value="{{this}}">{{this}}</option>{{/each}}
+        </select>
+      </div>
+      <div id="resumen-corrida" class="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4"></div>
+      <div class="h-56"><canvas id="grafica-historial"></canvas></div>
+    </article>
+  </section>
+
+  <footer class="text-center text-xs text-slate-400">
+    ESP32 → MQTT (Mosquitto) → Express → MongoDB → este panel (SSE)
+  </footer>
+</div>

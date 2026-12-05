@@ -13,6 +13,10 @@ export default function configureHandlebars(app) {
   const exphbs = createHbsEngine({
     extname: '.hbs',
     defaultLayout: 'main',
+    helpers: {
+      // {{fijo numero 2}} -> numero con 2 decimales (o "--" si no hay dato)
+      fijo: (numero, decimales) => (typeof numero === 'number' ? numero.toFixed(decimales) : '--'),
+    },
   });
 
   // Helper para cargar los archivos de vite

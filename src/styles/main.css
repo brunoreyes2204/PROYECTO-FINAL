@@ -1,4 +1,60 @@
 @import 'tailwindcss';
 
-/* Le decimos a tailwind donde estan las vistas */
+/* Le decimos a tailwind donde estan las vistas y el codigo */
 @source "../../server/views/**/*.hbs";
+@source "../**/*.js";
+
+/* Clases propias que se repiten en el panel */
+@layer components {
+  body {
+    @apply bg-slate-100 text-slate-700 antialiased;
+  }
+  .tarjeta {
+    @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors;
+  }
+  .tarjeta.en-alerta {
+    @apply border-red-300 bg-red-50;
+  }
+  .etiqueta {
+    @apply text-xs font-semibold tracking-wide text-slate-500 uppercase;
+  }
+  .valor {
+    @apply mt-2 text-4xl font-bold text-slate-800 tabular-nums;
+  }
+  .unidad {
+    @apply text-lg font-medium text-slate-400;
+  }
+  .detalle {
+    @apply text-xs text-slate-500;
+  }
+  .boton {
+    @apply flex-1 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50;
+  }
+  .pill {
+    @apply inline-flex items-center gap-2 rounded-full border px-3 py-1 font-medium;
+  }
+  .pill .punto {
+    @apply h-2 w-2 rounded-full;
+  }
+  .pill-ok {
+    @apply border-emerald-200 bg-emerald-50 text-emerald-700;
+  }
+  .pill-ok .punto {
+    @apply bg-emerald-500;
+  }
+  .pill-mal {
+    @apply border-slate-200 bg-white text-slate-500;
+  }
+  .pill-mal .punto {
+    @apply bg-slate-300;
+  }
+  .alerta {
+    @apply rounded-lg border-l-4 bg-slate-50 px-3 py-2;
+  }
+  .alerta-umbral {
+    @apply border-amber-400;
+  }
+  .alerta-zscore {
+    @apply border-violet-400;
+  }
+}
