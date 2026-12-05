@@ -29,13 +29,38 @@ flowchart LR
 | Almacenamiento | MongoDB con mongoose (`lecturas`, `alertas`)      |
 | Presentación   | Handlebars + Vite + Tailwind, tiempo real con SSE |
 
+## Circuito
+
+| Componente                | Para qué                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Mini bomba sumergible 5 V | El motor que se monitorea (≈0.16 A en operación normal)                                                |
+| ESP32                     | Lee los sensores, WiFi/MQTT, decide prender o apagar                                                   |
+| Arduino Uno               | Da los 5 V de la bomba y mueve el relay (el relay necesita 5 V para apagarse y el ESP32 solo da 3.3 V) |
+| Relay SRD-05VDC-SL-C      | Prende y apaga la bomba                                                                                |
+| INA219                    | Corriente y voltaje de la bomba (I2C)                                                                  |
+| DS18B20                   | Temperatura (sonda a prueba de agua)                                                                   |
+
+| Conexión                                  | Va a                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| INA219 VCC / GND / SDA / SCL              | ESP32 3V3 / GND / GPIO21 / GPIO22                                  |
+| DS18B20 rojo / negro / amarillo           | ESP32 3V3 / GND / GPIO4 (con 4.7 kΩ entre GPIO4 y 3V3)             |
+| ESP32 GPIO26                              | Arduino A0 (con 2 kΩ de A0 a GND)                                  |
+| Arduino D7                                | IN del relay                                                       |
+| Relay VCC, GND, COM                       | Arduino 5V, GND, 5V                                                |
+| Relay NO → INA219 Vin+ → Vin− → bomba (+) | Bomba (−) a GND del Arduino, diodo 1N4007 en paralelo con la bomba |
+| GND del Arduino                           | GND del ESP32 (tierra común)                                       |
+
+Los dos programas están en `firmware/` (PlatformIO): `src/esp32/` y `src/arduino/`.
+
 ## Temas MQTT
 
-| Tema                    | Quién publica | Contenido                                 |
-| ----------------------- | ------------- | ----------------------------------------- |
-| `bomba/{id}/telemetria` | ESP32         | Lecturas (1 por segundo)                  |
-| `bomba/{id}/estado`     | ESP32         | `{ "conectado": true, "bomba": false }`   |
-| `bomba/{id}/comando`    | Servidor      | `{ "bomba": true }` para prender o apagar |
+| Tema                    | Quién publica | Contenido                                                                           |
+| ----------------------- | ------------- | ----------------------------------------------------------------------------------- |
+| `bomba/{id}/telemetria` | ESP32         | Lecturas (1 por segundo)                                                            |
+| `bomba/{id}/estado`     | ESP32         | `{ "conectado": true, "bomba": false, "corrida": "normal-3", "motivo": "comando" }` |
+| `bomba/{id}/comando`    | Servidor      | `{ "bomba": true, "corrida": "normal-3" }` para prender o apagar                    |
+
+Si el ESP32 se desconecta, el broker publica `{ "conectado": false }` (mensaje de última voluntad).
 
 Ejemplo de mensaje de telemetría:
 
@@ -55,16 +80,16 @@ El backend descarta los mensajes que no son JSON o a los que les falta `disposit
 
 ## API
 
-| Método | Ruta                     | Descripción                                       |
-| ------ | ------------------------ | ------------------------------------------------- |
-| GET    | `/api/lecturas`          | Historial (`?corrida=...&limite=100`)             |
-| GET    | `/api/lecturas/ultima`   | Última lectura                                    |
-| GET    | `/api/lecturas/corridas` | Lista de corridas guardadas                       |
-| POST   | `/api/lecturas`          | Guardar una lectura a mano (pruebas)              |
-| GET    | `/api/alertas`           | Alertas (`?corrida=...&metodo=zscore`)            |
-| GET    | `/api/estado`            | Último estado de cada dispositivo                 |
-| GET    | `/api/stream`            | Server-Sent Events: `lectura`, `alerta`, `estado` |
-| POST   | `/api/bomba`             | `{ "dispositivo": "esp32-01", "encender": true }` |
+| Método | Ruta                     | Descripción                                                                                 |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------- |
+| GET    | `/api/lecturas`          | Historial (`?corrida=...&limite=100`)                                                       |
+| GET    | `/api/lecturas/ultima`   | Última lectura                                                                              |
+| GET    | `/api/lecturas/corridas` | Lista de corridas guardadas                                                                 |
+| POST   | `/api/lecturas`          | Guardar una lectura a mano (pruebas)                                                        |
+| GET    | `/api/alertas`           | Alertas (`?corrida=...&metodo=zscore`)                                                      |
+| GET    | `/api/estado`            | Último estado de cada dispositivo                                                           |
+| GET    | `/api/stream`            | Server-Sent Events: `lectura`, `alerta`, `estado`                                           |
+| POST   | `/api/bomba`             | `{ "dispositivo": "esp32-01", "encender": true, "corrida": "normal-3" }` (corrida opcional) |
 
 ## Detección de anomalías
 
@@ -96,12 +121,37 @@ mosquitto_passwd -c -b mosquitto/passwd servidor <clave>
 mosquitto_passwd -b mosquitto/passwd esp32 <clave>
 ```
 
-## Ejecución
+Firmware (con PlatformIO). Copiar `firmware/include/secrets.example.h` como
+`secrets.h` con el WiFi (2.4 GHz) y la IP de la computadora:
 
 ```bash
-npm run broker     # Mosquitto con la configuracion del proyecto
-npm run dev:all    # backend + vite
-npm run simular    # opcional: simulador del ESP32
+cd firmware
+pio run -e esp32 -t upload --upload-port COM9
+pio run -e arduino -t upload --upload-port COM10
+```
+
+## Ejecución
+
+Con el ESP32 y el Arduino conectados por USB:
+
+```bash
+npm run iniciar    # revisa todo y arranca MongoDB, el broker y el backend
+```
+
+El script avisa en verde lo que está bien y en rojo qué falta. El panel queda en
+`http://localhost:3000`. Para desarrollar el frontend: `npm run iniciar -- -Dev` (usa Vite).
+
+## Panel
+
+- Corriente, voltaje y temperatura en tiempo real (SSE).
+- Estado de la bomba, nombre de la corrida y botones para encender/apagar.
+- Gráfica de los últimos 2 minutos y alertas de los detectores.
+- Historial por corrida: lecturas con la bomba encendida, promedios y alertas.
+
+## Simulador
+
+```bash
+npm run simular    # simulador del ESP32 (sin circuito)
 ```
 
 Simular una falla: `node scripts/simulador.js obstruccion 20` (también `seco` o `calentamiento`).
@@ -114,3 +164,13 @@ Otros comandos: `npm test`, `npm run lint`, `npm run format`, `npm run build`, `
 - Es un prototipo de laboratorio, los resultados no aplican a bombas industriales.
 - El z-score necesita 10 lecturas antes de empezar a evaluar después de prender la bomba.
 - Los estados de los dispositivos se guardan en memoria (se pierden si se reinicia el servidor).
+- **Ruido eléctrico del motor.** Afectó a los sensores y se resolvió en el firmware:
+  - el driver I2C nuevo del ESP32 se reiniciaba → se fijó `espressif32@6.9.0`;
+  - el INA219 quedaba "apagado" (configuración en 0x0000) y repetía el último valor →
+    el ESP32 revisa y corrige la configuración cada segundo;
+  - las lecturas falsas de corriente se descartan (mediana de 7 lecturas);
+  - el DS18B20 deja de responder o da valores falsos con el motor prendido → se usa el
+    último valor bueno, por eso **la temperatura casi no cambia mientras la bomba trabaja**.
+- La obstrucción de la manguera baja la corriente solo ≈7 % (0.165 → 0.153 A), apenas más
+  que el ruido normal (≈0.008 A); con `|z| > 3` el z-score no la detecta.
+- El ESP32 solo se conecta a WiFi de 2.4 GHz y tiene grabada la IP de la computadora.
