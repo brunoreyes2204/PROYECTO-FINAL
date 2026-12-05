@@ -159,6 +159,19 @@ Las corridas del simulador empiezan con `sim-` para no confundirlas con datos re
 
 Otros comandos: `npm test`, `npm run lint`, `npm run format`, `npm run build`, `npm start`.
 
+## Uso de herramientas de IA
+
+Como lo permite la definición del proyecto, se usó IA generativa como apoyo:
+
+| Herramienta                         | Para qué se usó                                                                                                                                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude (Anthropic), con Claude Code | Proponer la estructura del backend y del firmware, escribir y revisar código, elegir sensores y armar el diagrama de conexiones, y localizar errores durante las pruebas (reinicios del ESP32 y lecturas congeladas del INA219 por el ruido del motor). También para redactar este README. |
+
+El circuito se armó y se probó con la bomba real. Los datos de las corridas son
+mediciones del circuito, no generados por la IA. Las decisiones del diseño, las pruebas
+y las conclusiones son responsabilidad del autor, que revisó el código y puede explicarlo
+y modificarlo.
+
 ## Limitaciones
 
 - Es un prototipo de laboratorio, los resultados no aplican a bombas industriales.
