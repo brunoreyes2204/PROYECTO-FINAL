@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "broker": "mosquitto -c mosquitto/mosquitto.conf -v",
     "simular": "node scripts/simulador.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "iniciar": "powershell -ExecutionPolicy Bypass -File scripts/iniciar.ps1"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
