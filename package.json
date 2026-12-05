@@ -19,6 +19,7 @@
     "iniciar": "powershell -ExecutionPolicy Bypass -File scripts/iniciar.ps1"
   },
   "dependencies": {
+    "chart.js": "^4.6.2",
     "cookie-parser": "^1.4.7",
     "debug": "^4.4.3",
     "dotenv": "^18.0.10",
