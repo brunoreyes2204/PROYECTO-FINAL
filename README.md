@@ -159,6 +159,31 @@ Las corridas del simulador empiezan con `sim-` para no confundirlas con datos re
 
 Otros comandos: `npm test`, `npm run lint`, `npm run format`, `npm run build`, `npm start`.
 
+## Evaluación de los detectores
+
+```bash
+npm run evaluar   # escribe evaluacion/resultados.md y evaluacion/detalle.csv
+```
+
+Las corridas y sus etiquetas están en `evaluacion/corridas.json`. `normal-3` se usa
+para calibrar y `normal-4` + `obstruccion-3` para evaluar (no se ajusta y evalúa con
+los mismos datos). En `obstruccion-3` la manguera se dobló del segundo 25 al 40.
+
+| Método                          | Precisión  | Recall    | F1         | Falsas alarmas | Latencia   |
+| ------------------------------- | ---------- | --------- | ---------- | -------------- | ---------- |
+| Umbral fijo                     | n/a        | 0 %       | n/a        | 0 %            | no detectó |
+| Umbral calibrado (μ ± 3σ)       | 0 %        | 0 %       | n/a        | 2 %            | no detectó |
+| Z-score (ventana 30, \|z\| > 3) | n/a        | 0 %       | n/a        | 0 %            | no detectó |
+| **EWMA (λ = 0.3, L = 3)**       | **85.7 %** | **100 %** | **92.3 %** | 3.9 %          | ≈0 s       |
+
+- La obstrucción baja la corriente ≈7 % (0.165 → 0.153 A), menos que el ruido entre
+  lecturas, por eso los métodos que revisan **cada lectura sola** no la ven.
+- EWMA **suaviza** la señal: el ruido se cancela y el cambio sostenido sí se sale de los
+  límites. Sus 2 falsas alarmas fueron al final de la corrida (segundos 59 y 61).
+- **Limitación:** solo hay una corrida con obstrucción. Los parámetros de EWMA son
+  valores típicos (λ = 0.3, L = 3) y la desviación mínima se fijó viendo el ruido de
+  las corridas normales; hacen falta más corridas para confirmar el resultado.
+
 ## Uso de herramientas de IA
 
 Como lo permite la definición del proyecto, se usó IA generativa como apoyo:
