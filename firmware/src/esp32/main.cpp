@@ -92,7 +92,11 @@ float leerTemperatura() {
   }
   for (int intento = 0; intento < 10; intento++) {
     float t = sensorTemp.getTempC(dirTemp);
-    if (t != DEVICE_DISCONNECTED_C && t != 85.0) {
+    // Descartamos valores imposibles para agua: fuera de 0-80 C o un salto
+    // de mas de 3 C en un segundo (el ruido a veces da lecturas falsas)
+    bool enRango = t > 0.0 && t < 80.0 && t != 85.0;
+    bool sinSalto = isnan(ultimaTemp) || fabs(t - ultimaTemp) < 3.0;
+    if (enRango && sinSalto) {
       ultimaTemp = t;
       break;
     }
