@@ -157,6 +157,14 @@ bool lecturaINA(float &corriente, float &voltaje) {
 
 // 7 lecturas del INA219, tiramos las imposibles y usamos la mediana
 bool leerINA(float &corriente, float &voltaje) {
+  // El ruido del motor a veces cambia la configuracion del INA219 y lo deja
+  // en modo "apagado", donde repite la ultima medicion. La revisamos cada vez.
+  int16_t config;
+  if (leerRegistroINA(0x00, config) && (uint16_t)config != INA_CONFIG) {
+    Serial.printf("(INA219 configuracion cambiada a 0x%04X, la corrijo)\n", (uint16_t)config);
+    escribirINA(0x00, INA_CONFIG);
+    delay(2);
+  }
   float cs[7];
   float vs[7];
   int n = 0;
@@ -296,6 +304,8 @@ void setup() {
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(50000);  // I2C mas lento = aguanta mejor el ruido del motor
   Wire.setTimeOut(20);   // si el bus se traba, no esperar mucho
+  int16_t cfgInicial = 0;
+  if (leerRegistroINA(0x00, cfgInicial)) Serial.printf("INA219 configuracion al arrancar: 0x%04X\n", (uint16_t)cfgInicial);
   bool hayINA = escribirINA(0x00, INA_CONFIG);
   Serial.println(hayINA ? "INA219 OK" : "INA219 NO encontrado");
 
