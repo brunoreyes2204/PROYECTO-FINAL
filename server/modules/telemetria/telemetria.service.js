@@ -4,7 +4,8 @@ import { validarLectura, guardarLectura } from '../lecturas/lecturas.service.js'
 import { guardarAlerta } from '../alertas/alertas.service.js';
 import detectarUmbral from '../deteccion/umbral.js';
 import detectarZScore from '../deteccion/zscore.js';
-import { UMBRALES, ZSCORE } from '../deteccion/deteccion.config.js';
+import detectarEWMA from '../deteccion/ewma.js';
+import { UMBRALES, ZSCORE, EWMA } from '../deteccion/deteccion.config.js';
 
 // Ultimo estado conocido de cada dispositivo
 const estados = {};
@@ -36,15 +37,21 @@ export async function procesarTelemetria(datos) {
   }
   const { lectura } = resultado;
 
-  // Pasamos la lectura por los dos detectores
+  // Pasamos la lectura por los tres detectores
   const alertasUmbral = detectarUmbral(lectura);
   const alertasZ = detectarZScore(lectura);
-  lectura.deteccion = { umbral: alertasUmbral.length > 0, zscore: alertasZ.length > 0 };
+  const alertasE = detectarEWMA(lectura);
+  lectura.deteccion = {
+    umbral: alertasUmbral.length > 0,
+    zscore: alertasZ.length > 0,
+    ewma: alertasE.length > 0,
+  };
 
   const guardada = await guardarLectura(lectura);
   const alertas = [
     ...(await guardarAlertas(lectura, 'umbral', alertasUmbral, UMBRALES)),
     ...(await guardarAlertas(lectura, 'zscore', alertasZ, ZSCORE)),
+    ...(await guardarAlertas(lectura, 'ewma', alertasE, EWMA)),
   ];
 
   // Mandamos todo al navegador en tiempo real

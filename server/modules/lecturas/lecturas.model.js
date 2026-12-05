@@ -20,6 +20,7 @@ const lecturaSchema = new mongoose.Schema({
   deteccion: {
     umbral: { type: Boolean, default: false },
     zscore: { type: Boolean, default: false },
+    ewma: { type: Boolean, default: false },
   },
 });
 

@@ -54,3 +54,22 @@ test('validacion: rechaza mensajes incompletos', () => {
   });
   assert.equal(r.ok, true);
 });
+
+test('ewma: no da alerta con operacion normal', async () => {
+  const { default: detectarEWMA } = await import('../server/modules/deteccion/ewma.js');
+  for (let i = 0; i < 60; i += 1) {
+    assert.equal(detectarEWMA(normal('e1')).length, 0);
+  }
+});
+
+test('ewma: detecta un cambio pequeno pero sostenido', async () => {
+  const { default: detectarEWMA } = await import('../server/modules/deteccion/ewma.js');
+  for (let i = 0; i < 20; i += 1) detectarEWMA(normal('e2'));
+  // la corriente baja 0.015 A (como en la obstruccion de la manguera)
+  let detectado = false;
+  for (let i = 0; i < 10; i += 1) {
+    const alertas = detectarEWMA(normal('e2', { corriente: 0.165 }));
+    if (alertas.some((a) => a.variable === 'corriente')) detectado = true;
+  }
+  assert.equal(detectado, true);
+});

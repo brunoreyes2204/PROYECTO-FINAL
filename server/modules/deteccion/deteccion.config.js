@@ -21,3 +21,13 @@ export const ZSCORE = {
   // desviacion minima para que el ruido pequeno no dispare alertas
   desviacionMin: { corriente: 0.01, temperatura: 0.3, voltaje: 0.02 },
 };
+
+// EWMA (promedio movil con peso exponencial) para cambios sostenidos
+export const EWMA = {
+  version: 'ewma-v1',
+  lambda: 0.3, // peso de la lectura nueva (valores tipicos 0.05 - 0.3)
+  L: 3, // ancho de los limites en desviaciones (valor tipico 3)
+  descartar: 3, // primeras lecturas al prender (pico de arranque)
+  referencia: 12, // lecturas para calcular la linea base de cada corrida
+  desviacionMin: { corriente: 0.005, temperatura: 0.2, voltaje: 0.01 },
+};
