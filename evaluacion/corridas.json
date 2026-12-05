@@ -1,0 +1,29 @@
+{
+  "descripcion": "Corridas reales usadas en la evaluacion. Los segundos se cuentan desde la primera lectura con la bomba prendida.",
+  "margenAntes": 2,
+  "margenDespues": 5,
+  "corridas": [
+    {
+      "corrida": "normal-3",
+      "uso": "calibracion",
+      "condicion": "normal",
+      "anomalia": null
+    },
+    {
+      "corrida": "normal-4",
+      "uso": "evaluacion",
+      "condicion": "normal",
+      "anomalia": null
+    },
+    {
+      "corrida": "obstruccion-3",
+      "uso": "evaluacion",
+      "condicion": "obstruccion",
+      "anomalia": {
+        "inicio": 25,
+        "fin": 40,
+        "nota": "Manguera de salida doblada a mano del segundo 25 al 40 (cronometro, +-2 s)"
+      }
+    }
+  ]
+}

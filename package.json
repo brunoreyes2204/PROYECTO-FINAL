@@ -16,7 +16,8 @@
     "broker": "mosquitto -c mosquitto/mosquitto.conf -v",
     "simular": "node scripts/simulador.js",
     "test": "node --test tests/*.test.js",
-    "iniciar": "powershell -ExecutionPolicy Bypass -File scripts/iniciar.ps1"
+    "iniciar": "powershell -ExecutionPolicy Bypass -File scripts/iniciar.ps1",
+    "evaluar": "node scripts/evaluar.js"
   },
   "dependencies": {
     "chart.js": "^4.6.2",
