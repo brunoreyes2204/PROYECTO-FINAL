@@ -31,6 +31,23 @@ OneWire oneWire(PIN_DS18B20);
 DallasTemperature sensorTemp(&oneWire);
 Adafruit_INA219 ina219;
 bool hayINA = false;
+float ultimaTemp = NAN;  // ultimo valor bueno del DS18B20
+
+// El ruido del motor a veces hace que el DS18B20 no conteste (-127).
+// Reintentamos hasta 3 veces y si no, usamos el ultimo valor bueno.
+float leerTemperatura() {
+  for (int intento = 0; intento < 3; intento++) {
+    sensorTemp.requestTemperatures();
+    float t = sensorTemp.getTempCByIndex(0);
+    if (t != DEVICE_DISCONNECTED_C && t != 85.0) {
+      ultimaTemp = t;
+      return t;
+    }
+    delay(50);
+  }
+  Serial.println("(temp: sin respuesta, uso la ultima buena)");
+  return ultimaTemp;
+}
 
 void setup() {
   // Lo primero: bomba apagada
@@ -64,8 +81,7 @@ void loop() {
     ponerBomba(false);
   }
 
-  sensorTemp.requestTemperatures();
-  float temperatura = sensorTemp.getTempCByIndex(0);
+  float temperatura = leerTemperatura();
 
   float corriente = 0;
   float voltaje = 0;
